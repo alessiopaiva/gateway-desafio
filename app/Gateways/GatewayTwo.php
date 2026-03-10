@@ -1,0 +1,47 @@
+<?php
+
+namespace App\Gateways;
+
+use Illuminate\Support\Facades\Http;
+use Exception;
+
+class GatewayTwo implements PaymentGatewayInterface
+{
+    private $baseUrl = 'http://localhost:3002';
+
+    private function headers()
+    {
+        return [
+            'Gateway-Auth-Token' => 'tk_f2198cc671b5289fa856',
+            'Gateway-Auth-Secret' => '3d15e8ed6131446ea7e3456728b1211f'
+        ];
+    }
+
+    public function charge(array $data): array
+    {
+        $response = Http::withHeaders($this->headers())
+            ->post($this->baseUrl . '/transacoes', [
+                "valor" => $data['amount'],
+                "nome" => $data['name'],
+                "email" => $data['email'],
+                "numeroCartao" => $data['card'],
+                "cvv" => $data['cvv']
+            ]);
+
+        if (!$response->successful()) {
+            throw new Exception('Gateway2 charge failed');
+        }
+
+        return $response->json();
+    }
+
+    public function refund(string $transactionId): bool
+    {
+        $response = Http::withHeaders($this->headers())
+            ->post($this->baseUrl . '/transacoes/reembolso', [
+                "id" => $transactionId
+            ]);
+
+        return $response->successful();
+    }
+}
